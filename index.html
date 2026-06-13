@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#0f0f13">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Life Navigator">
+<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Navigator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap');
+:root {
+  --bg:#0f0f13;--surface:#1a1a22;--surface2:#22222e;--border:#2e2e3e;
+  --amber:#d4943a;--amber-light:#e8b06a;--amber-dim:rgba(212,148,58,0.15);
+  --text:#e8e4dc;--muted:#7a7890;--dim:#4a4860;
+  --green:#4caf7d;--red:#c0504d;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;min-height:100vh;}
+header{border-bottom:1px solid var(--border);padding:24px 28px;display:flex;justify-content:space-between;align-items:flex-end;}
+.h1{font-family:'Playfair Display',serif;font-size:26px;font-weight:900;letter-spacing:-0.5px;}
+.hsub{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:0.08em;text-transform:uppercase;}
+.age{font-family:'Playfair Display',serif;font-size:44px;font-weight:900;color:var(--amber);line-height:1;text-align:right;}
+.age-lbl{font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;text-align:right;}
+.main{max-width:860px;margin:0 auto;padding:28px 20px;}
+.radar-wrap{display:flex;flex-direction:column;align-items:center;margin-bottom:28px;}
+#radarSvg{width:280px;height:280px;overflow:visible;}
+.rscore{font-family:'Playfair Display',serif;font-size:34px;font-weight:900;color:var(--amber);text-align:center;margin-top:-4px;}
+.rlbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;text-align:center;}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;}
+.stat-val{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;line-height:1;}
+.stat-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-top:3px;}
+.intention{background:var(--amber-dim);border:1px solid var(--amber);border-radius:8px;padding:13px 16px;margin-bottom:28px;display:flex;align-items:center;gap:12px;}
+.intention label{font-size:10px;color:var(--amber);text-transform:uppercase;letter-spacing:0.1em;white-space:nowrap;font-weight:600;}
+.intention input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'Playfair Display',serif;font-size:15px;font-style:italic;}
+.intention input::placeholder{color:var(--dim);}
+.domains{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;transition:border-color .2s;cursor:pointer;}
+.card:hover,.card.open{border-color:var(--amber);}
+.card.open{background:var(--surface2);}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px;}
+.card-name{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;}
+.card-icon{font-size:18px;}
+.card-truth{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:13px;font-style:italic;}
+.score-row{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+.snum{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;width:26px;flex-shrink:0;}
+.track{flex:1;position:relative;height:6px;background:var(--border);border-radius:3px;}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--amber);transition:width .15s;}
+.track input[type=range]{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);width:100%;opacity:0;cursor:pointer;height:22px;margin:0;}
+.stag{font-size:10px;color:var(--muted);width:54px;text-align:right;flex-shrink:0;}
+.expand{display:none;margin-top:13px;border-top:1px solid var(--border);padding-top:13px;}
+.card.open .expand{display:block;}
+.elabel{font-size:10px;color:var(--amber-light);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;font-weight:600;}
+.equestion{font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5;}
+textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Inter',sans-serif;font-size:13px;line-height:1.6;padding:8px 10px;resize:vertical;min-height:68px;outline:none;transition:border-color .2s;}
+textarea:focus{border-color:var(--amber);}
+.clbl{font-size:10px;color:var(--amber);text-transform:uppercase;letter-spacing:0.08em;margin:9px 0 4px;font-weight:600;}
+.cinp{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Inter',sans-serif;font-size:13px;padding:7px 10px;outline:none;transition:border-color .2s;}
+.cinp:focus{border-color:var(--amber);}
+.ai-btn{margin-top:11px;background:none;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-family:'Inter',sans-serif;font-size:12px;padding:6px 11px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;}
+.ai-btn:hover{border-color:var(--amber);color:var(--amber);}
+.ai-box{margin-top:9px;background:rgba(212,148,58,0.07);border-left:2px solid var(--amber);padding:10px 12px;border-radius:0 6px 6px 0;font-size:13px;color:var(--muted);line-height:1.6;display:none;}
+.ai-box.on{display:block;}
+.foot{margin-top:28px;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--border);padding-top:18px;}
+.btn{padding:9px 20px;border-radius:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .2s;}
+.btn-g{background:none;border:1px solid var(--border);color:var(--muted);}
+.btn-g:hover{border-color:var(--amber);color:var(--amber);}
+.btn-p{background:var(--amber);color:var(--bg);font-weight:600;}
+.btn-p:hover{background:var(--amber-light);}
+.hist-sec{margin-top:36px;border-top:1px solid var(--border);padding-top:24px;}
+.hist-title{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;margin-bottom:14px;}
+.hist-entry{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px 16px;margin-bottom:9px;display:grid;grid-template-columns:110px 1fr 44px;gap:12px;align-items:center;}
+.hist-date{font-size:12px;color:var(--muted);}
+.hist-dots{display:flex;gap:5px;flex-wrap:wrap;}
+.hist-avg{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:var(--amber);text-align:right;}
+.spinner{display:inline-block;width:11px;height:11px;border:2px solid var(--border);border-top-color:var(--amber);border-radius:50%;animation:spin .6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.s1,.s2,.s3{color:var(--red);}
+.s4,.s5,.s6{color:var(--amber);}
+.s7,.s8{color:var(--amber-light);}
+.s9,.s10{color:var(--green);}
+.f1,.f2,.f3{background:var(--red)!important;}
+.f4,.f5,.f6{background:var(--amber)!important;}
+.f7,.f8{background:var(--amber-light)!important;}
+.f9,.f10{background:var(--green)!important;}
+@media(max-width:600px){
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .domains{grid-template-columns:1fr;}
+  header{padding:18px 16px;}
+  .main{padding:18px 14px;}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="h1">Life Navigator</div>
+    <div class="hsub">Your honest mirror &mdash; checked regularly, acted on consistently</div>
+  </div>
+  <div>
+    <div class="age">38</div>
+    <div class="age-lbl">The window is wide open</div>
+  </div>
+</header>
+<div class="main">
+  <div class="radar-wrap">
+    <svg id="radarSvg" viewBox="-150 -150 300 300"></svg>
+    <div class="rscore" id="compassScore">&mdash;</div>
+    <div class="rlbl">Overall Score</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-val" id="strongCount">&mdash;</div><div class="stat-lbl">Strong (7+)</div></div>
+    <div class="stat"><div class="stat-val" id="weakCount">&mdash;</div><div class="stat-lbl">Needs work (&lt;5)</div></div>
+    <div class="stat"><div class="stat-val" id="commitCount">&mdash;</div><div class="stat-lbl">Commitments</div></div>
+    <div class="stat"><div class="stat-val" id="lastCheckin">&mdash;</div><div class="stat-lbl">Last check-in</div></div>
+  </div>
+  <div class="intention">
+    <label>Today</label>
+    <input type="text" id="intention" placeholder="One thing you are committing to today..." />
+  </div>
+  <div class="domains" id="domainsGrid"></div>
+  <div class="foot">
+    <button class="btn btn-g" onclick="clearAll()">Reset</button>
+    <button class="btn btn-p" id="saveBtn" onclick="saveCheckin()">Save check-in</button>
+  </div>
+  <div class="hist-sec">
+    <div class="hist-title">Check-in History</div>
+    <div id="historyList"><p style="color:var(--dim);font-size:13px;">No check-ins yet.</p></div>
+  </div>
+</div>
+<script>
+var DOMAINS = [
+  { key:"health", name:"Health & Body", icon:"HLTH",
+    truth:"The habits you build between 35-45 largely determine your physical trajectory for the rest of your life. Muscle mass and metabolic health are still very buildable now.",
+    question:"How consistently are you training, sleeping, and fueling your body? Where is the biggest gap?",
+    prompt:"Reflect on your current health habits. What is working and what is slipping?" },
+  { key:"money", name:"Money & Wealth", icon:"MNRY",
+    truth:"Your 40s are typically peak earning years. The trap is lifestyle inflation. The gap between income and spending, invested consistently, is what builds lasting wealth.",
+    question:"Is the gap between what you earn and spend working hard for you? What would change if you treated wealth-building as non-negotiable?",
+    prompt:"Where are you financially intentional and where are you coasting?" },
+  { key:"friends", name:"Friendships", icon:"FRND",
+    truth:"After kids and career take over, most people look up at 50 and realize their social circle quietly collapsed. Friendships worth keeping require actual scheduling.",
+    question:"Name your three closest friends outside family. When did you last connect with each? What is the actual plan?",
+    prompt:"Which friendships are you actively tending and which are running on empty?" },
+  { key:"marriage", name:"Marriage & Nina", icon:"MRRG",
+    truth:"Two demanding careers create real pressure. Couples who thrive treat their relationship like a project with regular check-ins, not a status quo to maintain.",
+    question:"When did you last have a real conversation with Nina that was not about logistics? What would it mean to be truly present with her this week?",
+    prompt:"What does Nina need from you right now that she may not be saying?" },
+  { key:"parenting", name:"Parenting", icon:"PRNT",
+    truth:"What your boys will remember is not vacations or stuff. It is ordinary time and being genuinely seen. The window is shorter than it feels.",
+    question:"In the last week, were you physically present but mentally elsewhere with your boys? What does being fully there look like for you?",
+    prompt:"What is one thing each of your boys needs from you right now?" },
+  { key:"habits", name:"Compounding Habits", icon:"HBTS",
+    truth:"Fitness, skills, relationships, reputation and resentments, neglect all compound. Whatever you do consistently now is building something.",
+    question:"What is compounding in the right direction? What is compounding wrong that you are tolerating?",
+    prompt:"Name one thing that has been quietly eroding that you have been avoiding." },
+  { key:"identity", name:"Identity & Growth", icon:"IDNT",
+    truth:"Most people have a quiet identity crisis in their 40s when the version of themselves they have been building no longer fits. Navigating it well means seeing it as an update.",
+    question:"Does the work you do and the life you are building still feel like you? What is an older version of yourself you may be ready to update?",
+    prompt:"Where are you growing into something new and where are you clinging to something old?" },
+  { key:"admin", name:"Admin & Estate", icon:"ADMN",
+    truth:"Wills, life insurance, beneficiary designations. Most people have a vague plan to handle these soon. The ones who actually do it feel enormous relief.",
+    question:"If something happened to you tomorrow, would Nina and your boys be fully protected? What is the one thing still undone?",
+    prompt:"What specific admin task have you been deferring that would give you peace of mind?" },
+  { key:"sleep", name:"Sleep & Recovery", icon:"SLEP",
+    truth:"Even moderate regular drinking meaningfully affects sleep quality, mood, cognition, and recovery. Sleep is the highest-ROI health behavior most people underinvest in.",
+    question:"What does your average night of sleep actually look like? What habits are quietly costing you recovery?",
+    prompt:"Be honest. What is the single biggest thing degrading your sleep right now?" },
+  { key:"boldness", name:"Boldness & Regret", icon:"BOLD",
+    truth:"Regret at the end of life is almost always about inaction. Risks not taken, authenticity suppressed, paths not walked. The bold move is usually less regrettable than the one never made.",
+    question:"What are you holding back on that you already know you should do? What is the real reason you have not done it?",
+    prompt:"What would you do in the next 90 days if you knew you could not fail?" }
+];
+
+var EMOJIS = { HLTH:"BODY", MNRY:"MONEY", FRND:"FRIENDS", MRRG:"NINA", PRNT:"KIDS", HBTS:"HABITS", IDNT:"IDENTITY", ADMN:"ADMIN", SLEP:"SLEEP", BOLD:"BOLDNESS" };
+var LABELS = ["Body","Money","Friends","Nina","Kids","Habits","Identity","Admin","Sleep","Boldness"];
+
+var state = { scores:{}, reflections:{}, commitments:{}, intention:"" };
+
+function load() {
+  try { var s = localStorage.getItem("lifenav3"); if(s) state = JSON.parse(s); } catch(e) {}
+  DOMAINS.forEach(function(d) {
+    if (!state.scores) state.scores = {};
+    if (!state.reflections) state.reflections = {};
+    if (!state.commitments) state.commitments = {};
+    if (!(d.key in state.scores)) state.scores[d.key] = 5;
+    if (!(d.key in state.reflections)) state.reflections[d.key] = "";
+    if (!(d.key in state.commitments)) state.commitments[d.key] = "";
+  });
+  if (!state.intention) state.intention = "";
+}
+
+function save() { localStorage.setItem("lifenav3", JSON.stringify(state)); }
+
+function scoreTag(s) {
+  if (s <= 3) return "Struggling";
+  if (s <= 5) return "Slipping";
+  if (s <= 7) return "Decent";
+  if (s <= 9) return "Strong";
+  return "Thriving";
+}
+
+function renderDomains() {
+  var grid = document.getElementById("domainsGrid");
+  grid.innerHTML = "";
+  DOMAINS.forEach(function(d) {
+    var score = state.scores[d.key];
+    var pct = ((score - 1) / 9 * 100).toFixed(1);
+
+    var card = document.createElement("div");
+    card.className = "card";
+    card.id = "card-" + d.key;
+
+    var top = document.createElement("div");
+    top.className = "card-top";
+    top.onclick = function() { toggleCard(d.key); };
+
+    var nm = document.createElement("div");
+    nm.className = "card-name";
+    nm.textContent = d.name;
+
+    var ic = document.createElement("div");
+    ic.className = "card-icon";
+    ic.textContent = EMOJIS[d.icon];
+
+    top.appendChild(nm);
+    top.appendChild(ic);
+
+    var truth = document.createElement("div");
+    truth.className = "card-truth";
+    truth.textContent = d.truth;
+
+    var row = document.createElement("div");
+    row.className = "score-row";
+
+    var num = document.createElement("div");
+    num.className = "snum s" + score;
+    num.id = "snum-" + d.key;
+    num.textContent = score;
+
+    var track = document.createElement("div");
+    track.className = "track";
+
+    var fill = document.createElement("div");
+    fill.className = "fill f" + score;
+    fill.id = "fill-" + d.key;
+    fill.style.width = pct + "%";
+
+    var rng = document.createElement("input");
+    rng.type = "range";
+    rng.min = 1;
+    rng.max = 10;
+    rng.value = score;
+    rng.onclick = function(e) { e.stopPropagation(); };
+    (function(k) {
+      rng.oninput = function() { updateScore(k, parseInt(this.value)); };
+    })(d.key);
+
+    track.appendChild(fill);
+    track.appendChild(rng);
+
+    var stag = document.createElement("div");
+    stag.className = "stag";
+    stag.id = "stag-" + d.key;
+    stag.textContent = scoreTag(score);
+
+    row.appendChild(num);
+    row.appendChild(track);
+    row.appendChild(stag);
+
+    var exp = document.createElement("div");
+    exp.className = "expand";
+    exp.id = "exp-" + d.key;
+
+    var el = document.createElement("div");
+    el.className = "elabel";
+    el.textContent = "Reflection";
+
+    var eq = document.createElement("div");
+    eq.className = "equestion";
+    eq.textContent = d.question;
+
+    var ta = document.createElement("textarea");
+    ta.placeholder = d.prompt;
+    ta.value = state.reflections[d.key] || "";
+    (function(k) {
+      ta.oninput = function() { state.reflections[k] = this.value; save(); updateStats(); };
+    })(d.key);
+
+    var cl = document.createElement("div");
+    cl.className = "clbl";
+    cl.textContent = "My commitment";
+
+    var ci = document.createElement("input");
+    ci.type = "text";
+    ci.className = "cinp";
+    ci.placeholder = "One specific action I will take this week...";
+    ci.value = state.commitments[d.key] || "";
+    (function(k) {
+      ci.oninput = function() { state.commitments[k] = this.value; save(); updateStats(); };
+    })(d.key);
+
+    var aib = document.createElement("button");
+    aib.className = "ai-btn";
+    aib.innerHTML = "&#10022; Get deeper insight";
+    (function(k) { aib.onclick = function() { getAI(k); }; })(d.key);
+
+    var aibox = document.createElement("div");
+    aibox.className = "ai-box";
+    aibox.id = "ai-" + d.key;
+
+    exp.appendChild(el);
+    exp.appendChild(eq);
+    exp.appendChild(ta);
+    exp.appendChild(cl);
+    exp.appendChild(ci);
+    exp.appendChild(aib);
+    exp.appendChild(aibox);
+
+    card.appendChild(top);
+    card.appendChild(truth);
+    card.appendChild(row);
+    card.appendChild(exp);
+    grid.appendChild(card);
+  });
+}
+
+function toggleCard(k) {
+  document.getElementById("card-" + k).classList.toggle("open");
+}
+
+function updateScore(k, v) {
+  state.scores[k] = v;
+  var pct = ((v-1)/9*100).toFixed(1);
+  var n = document.getElementById("snum-" + k);
+  n.textContent = v;
+  n.className = "snum s" + v;
+  var f = document.getElementById("fill-" + k);
+  f.style.width = pct + "%";
+  f.className = "fill f" + v;
+  document.getElementById("stag-" + k).textContent = scoreTag(v);
+  save();
+  updateStats();
+  drawRadar();
+}
+
+function updateStats() {
+  var scores = DOMAINS.map(function(d) { return state.scores[d.key] || 5; });
+  var avg = scores.reduce(function(a,b){return a+b;},0) / scores.length;
+  document.getElementById("compassScore").textContent = avg.toFixed(1);
+  document.getElementById("strongCount").textContent = scores.filter(function(s){return s>=7;}).length;
+  document.getElementById("weakCount").textContent = scores.filter(function(s){return s<5;}).length;
+  var c = DOMAINS.filter(function(d){return (state.commitments[d.key]||"").trim().length>0;}).length;
+  document.getElementById("commitCount").textContent = c;
+  var last = localStorage.getItem("lifenav3_last");
+  document.getElementById("lastCheckin").textContent = last
+    ? new Date(last).toLocaleDateString("en-US",{month:"short",day:"numeric"}) : "Never";
+  drawRadar();
+}
+
+function drawRadar() {
+  var svg = document.getElementById("radarSvg");
+  svg.innerHTML = "";
+  var n = DOMAINS.length;
+  var maxR = 110;
+  var innerR = 18;
+
+  function pt(i, r) {
+    var a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+  }
+
+  function mkPath(pts, close) {
+    var d = "";
+    for (var i = 0; i < pts.length; i++) {
+      d += (i === 0 ? "M" : "L") + pts[i].x.toFixed(2) + "," + pts[i].y.toFixed(2) + " ";
+    }
+    if (close) d += "Z";
+    return d;
+  }
+
+  var ns = "http://www.w3.org/2000/svg";
+
+  function el(tag, attrs) {
+    var e = document.createElementNS(ns, tag);
+    Object.keys(attrs).forEach(function(k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+
+  for (var ring = 1; ring <= 5; ring++) {
+    var r = innerR + (maxR - innerR) * ring / 5;
+    var rpts = [];
+    for (var j = 0; j < n; j++) rpts.push(pt(j, r));
+    svg.appendChild(el("path", { d: mkPath(rpts, true), fill:"none", stroke: ring===5?"#2e2e3e":"#1a1a26", "stroke-width": ring===5?"1.5":"1" }));
+  }
+
+  for (var i = 0; i < n; i++) {
+    var ip = pt(i, innerR), op = pt(i, maxR);
+    svg.appendChild(el("line", { x1:ip.x.toFixed(2), y1:ip.y.toFixed(2), x2:op.x.toFixed(2), y2:op.y.toFixed(2), stroke:"#2e2e3e", "stroke-width":"1" }));
+  }
+
+  var dpts = DOMAINS.map(function(d, i) {
+    var s = state.scores[d.key] || 5;
+    var r = innerR + (maxR - innerR) * (s - 1) / 9;
+    return pt(i, r);
+  });
+
+  svg.appendChild(el("path", { d: mkPath(dpts, true), fill:"rgba(212,148,58,0.15)", stroke:"#d4943a", "stroke-width":"2" }));
+
+  dpts.forEach(function(p, i) {
+    var s = state.scores[DOMAINS[i].key] || 5;
+    var color = s >= 7 ? "#4caf7d" : s >= 5 ? "#d4943a" : "#c0504d";
+    svg.appendChild(el("circle", { cx:p.x.toFixed(2), cy:p.y.toFixed(2), r:"4.5", fill:color }));
+  });
+
+  LABELS.forEach(function(lbl, i) {
+    var p = pt(i, maxR + 20);
+    var t = document.createElementNS(ns, "text");
+    t.setAttribute("x", p.x.toFixed(2));
+    t.setAttribute("y", p.y.toFixed(2));
+    t.setAttribute("text-anchor", "middle");
+    t.setAttribute("dominant-baseline", "middle");
+    t.setAttribute("font-size", "9");
+    t.setAttribute("font-family", "Inter,sans-serif");
+    t.setAttribute("fill", "#7a7890");
+    t.textContent = lbl;
+    svg.appendChild(t);
+  });
+}
+
+function getAI(k) {
+  var d = null;
+  for (var i = 0; i < DOMAINS.length; i++) { if (DOMAINS[i].key === k) { d = DOMAINS[i]; break; } }
+  var score = state.scores[k] || 5;
+  var ref = state.reflections[k] || "";
+  var com = state.commitments[k] || "";
+  var box = document.getElementById("ai-" + k);
+  var btn = document.querySelector("#card-" + k + " .ai-btn");
+  btn.innerHTML = '<span class="spinner"></span> Thinking...';
+  btn.disabled = true;
+  box.classList.remove("on");
+
+  fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000,
+      system: "You are a direct, warm life coach speaking to a 38-year-old man named Chris. He is married to Nina (a nurse practitioner), has two sons, and leads digital strategy at an insurance agency. Be specific, honest, not preachy. 3-4 sentences max.",
+      messages: [{ role: "user", content: "Domain: " + d.name + ". Score: " + score + "/10. Reflection: " + (ref||"none written") + ". Commitment: " + (com||"none written") + ". Give one specific, honest insight or question that cuts deeper than what he wrote." }]
+    })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    var txt = (data.content||[]).map(function(c){return c.text||"";}).join("");
+    box.textContent = txt || "No response received.";
+    box.classList.add("on");
+    btn.innerHTML = "&#10022; Get deeper insight";
+    btn.disabled = false;
+  })
+  .catch(function() {
+    box.textContent = "Connection issue. Try again.";
+    box.classList.add("on");
+    btn.innerHTML = "&#10022; Get deeper insight";
+    btn.disabled = false;
+  });
+}
+
+function saveCheckin() {
+  var checkins = [];
+  try { checkins = JSON.parse(localStorage.getItem("lifenav3_hist")||"[]"); } catch(e) {}
+  var scores = DOMAINS.map(function(d){return state.scores[d.key]||5;});
+  var avg = (scores.reduce(function(a,b){return a+b;},0)/scores.length).toFixed(1);
+  checkins.unshift({ date: new Date().toISOString(), scores: JSON.parse(JSON.stringify(state.scores)), avg: avg });
+  if (checkins.length > 20) checkins.pop();
+  localStorage.setItem("lifenav3_hist", JSON.stringify(checkins));
+  localStorage.setItem("lifenav3_last", new Date().toISOString());
+  updateStats();
+  renderHistory();
+  var btn = document.getElementById("saveBtn");
+  btn.textContent = "Saved!";
+  btn.style.background = "#4caf7d";
+  setTimeout(function(){ btn.textContent = "Save check-in"; btn.style.background = ""; }, 2000);
+}
+
+function renderHistory() {
+  var list = document.getElementById("historyList");
+  var checkins = [];
+  try { checkins = JSON.parse(localStorage.getItem("lifenav3_hist")||"[]"); } catch(e) {}
+  if (!checkins.length) {
+    list.innerHTML = "<p style='color:var(--dim);font-size:13px;'>No check-ins yet.</p>";
+    return;
+  }
+  var html = "";
+  checkins.slice(0,8).forEach(function(c) {
+    var date = new Date(c.date).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+    var dots = "";
+    DOMAINS.forEach(function(d) {
+      var s = c.scores[d.key] || 5;
+      var col = s>=7?"#4caf7d":s>=5?"#d4943a":"#c0504d";
+      dots += '<div title="' + d.name + ': ' + s + '" style="width:8px;height:8px;border-radius:50%;background:' + col + ';opacity:.75;flex-shrink:0"></div>';;
+    });
+    html += '<div class="hist-entry"><div class="hist-date">' + date + '</div><div class="hist-dots">' + dots + '</div><div class="hist-avg">' + c.avg + '</div></div>';
+  });
+  list.innerHTML = html;
+}
+
+function clearAll() {
+  if (!confirm("Reset scores and reflections? History is kept.")) return;
+  DOMAINS.forEach(function(d){ state.scores[d.key]=5; state.reflections[d.key]=""; state.commitments[d.key]=""; });
+  state.intention = "";
+  save();
+  document.getElementById("intention").value = "";
+  renderDomains();
+  updateStats();
+}
+
+load();
+renderDomains();
+updateStats();
+renderHistory();
+var iEl = document.getElementById("intention");
+iEl.value = state.intention || "";
+iEl.oninput = function() { state.intention = this.value; save(); };
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('sw.js').then(function(reg) {
+      console.log('SW registered');
+    }).catch(function(err) {
+      console.log('SW failed:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
